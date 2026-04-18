@@ -1,0 +1,6 @@
+# mirrorlog has zero external dependencies.
+# Requires Python 3.7+, uses only the standard library.
+#
+# stdlib used: time, inspect, functools, threading,
+#              traceback, statistics, datetime,
+#              collections, typing

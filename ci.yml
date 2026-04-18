@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.8", "3.10", "3.12"]
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Test basic mirror decorator
+      run: |
+        python -c "
+        from mirrorlog import mirror, stats, report, reset
+
+        @mirror
+        def add(a, b): return a + b
+
+        add(1, 2)
+        add(1, 2)  # boredom
+        add(3, 4)
+
+        s = stats(add)
+        assert s['calls'] == 3
+        assert s['errors'] == 0
+        assert s['avg_time'] >= 0
+        print('✅ Basic mirror test passed')
+        "
+
+    - name: Test all personalities
+      run: |
+        python -c "
+        from mirrorlog import mirror
+        for p in ['default', 'sarcastic', 'zen', 'robot']:
+            @mirror(personality=p, name=f'test_{p}')
+            def fn(x): return x * 2
+            result = fn(5)
+            assert result == 10
+        print('✅ All personality tests passed')
+        "
+
+    - name: Test error handling
+      run: |
+        python -c "
+        from mirrorlog import mirror, stats
+
+        @mirror
+        def risky(x):
+            if x == 0: raise ValueError('zero!')
+            return 1 / x
+
+        risky(2)
+        try:
+            risky(0)
+        except ValueError:
+            pass
+        risky(4)
+
+        s = stats(risky)
+        assert s['calls'] == 3
+        assert s['errors'] == 1
+        print('✅ Error handling test passed')
+        "
+
+    - name: Run demo
+      run: python examples/demo.py
